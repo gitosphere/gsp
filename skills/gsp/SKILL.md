@@ -63,9 +63,9 @@ including authentication recovery, pagination, writes, PRs, and failure handling
   boundary; membership in it does not by itself grant a Gitosphere role or push
   permission. Use server access decisions instead of inventing role rules.
 - Gitosphere is authoritative for its native Issues and PRs. For development of
-  Gitosphere itself, YouTrack is a synchronized copy and GitHub is a distribution
-  or mirror destination. Follow that repository's instructions for synchronization;
-  do not impose its admin profile or tracker setup on other users' repositories.
+  Gitosphere itself, GitHub is a distribution or mirror destination. Follow that
+  repository's instructions; do not impose its admin profile or tracker setup on
+  other users' repositories.
 
 ## Compatibility and distribution
 
