@@ -564,6 +564,7 @@ _gsp_repo() {
             'list:'
             'search:Search public repositories using the selected profile when configured'
             'deactivate:'
+            'reactivate:Restore a deactivated repository before its retention period ends'
             'clone:Clone a Gitosphere repository with ephemeral Git grants'
             'remote:Manage Gitosphere Git remotes'
             'tree:List files in a repository tree'
@@ -575,7 +576,7 @@ _gsp_repo() {
         ;;
     arg)
         case "${words[1]}" in
-        create|view|list|search|deactivate|clone|remote|tree|blob|diff|repair-space-policy)
+        create|view|list|search|deactivate|reactivate|clone|remote|tree|blob|diff|repair-space-policy)
             "_gsp_repo_${words[1]}" && ret=0
             ;;
         esac
@@ -672,6 +673,27 @@ _gsp_repo_search() {
 }
 
 _gsp_repo_deactivate() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '--dry-run[Describe the operation without applying it]'
+        '--idempotency-key[Idempotency key for a create request]:idempotency-key:'
+        ':repository:'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_repo_reactivate() {
     local -i ret=1
     local -ar ___session_store=('keychain' 'file')
     local -ar arg_specs=(
@@ -863,7 +885,7 @@ _gsp_space() {
     command)
         local -ar subcommands=(
             'member:Manage Space membership independently of Gitosphere membership'
-            'delete:Delete a disposable Permissioned Data Space'
+            'delete:Delete a Space whose Gitosphere repository was fully deleted, or a disposable verification Space'
         )
         _describe -V subcommand subcommands && ret=0
         ;;
@@ -987,10 +1009,10 @@ _gsp_space_delete() {
         '--profile[Select a configured profile]:profile:'
         '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
         '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
-        '--space[Permissioned Data Space URI; must be a disposable verification Space]:space:'
-        '--verification-space[Exact verification Space URI allowlisted for deletion]:verification-space:'
+        '--space[Permissioned Data Space URI]:space:'
+        '--verification-space[Exact disposable verification Space URI; skips the Gitosphere check]:verification-space:'
         '--yes[Confirm deletion]'
-        '--dry-run[Validate the target without contacting the PDS]'
+        '--dry-run[Check the Space without contacting the PDS]'
         '--version[Show the version.]'
         '(-h --help)'{-h,--help}'[Show help information.]'
     )
@@ -1604,6 +1626,8 @@ _gsp_issue() {
             'comment:Add a comment to an issue'
             'comments:List the comments on an issue'
             'edit-comment:Replace the body of an issue comment you wrote'
+            'delete-comment:Delete the text of an issue comment'
+            'delete-body:Delete the body of an issue'
             'adopt-baseline:Review and adopt existing Issue records before enabling authorized mutations'
             'resume-mutation:Resume publishing and committing a prepared Issue mutation'
         )
@@ -1611,7 +1635,7 @@ _gsp_issue() {
         ;;
     arg)
         case "${words[1]}" in
-        create|list|view|edit|close|reopen|comment|comments|edit-comment|adopt-baseline|resume-mutation)
+        create|list|view|edit|close|reopen|comment|comments|edit-comment|delete-comment|delete-body|adopt-baseline|resume-mutation)
             "_gsp_issue_${words[1]}" && ret=0
             ;;
         esac
@@ -1854,6 +1878,52 @@ _gsp_issue_edit-comment() {
     return "${ret}"
 }
 
+_gsp_issue_delete-comment() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '(-R --repo)'{-R,--repo}'[Select a repository using OWNER/NAME]:repo:'
+        ':issue:'
+        '--comment[AT URI of the comment to delete]:comment:'
+        '--yes[Delete without asking for confirmation]'
+        '--dry-run[Check the comment URI and the repository locally; send nothing to the server]'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_issue_delete-body() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '(-R --repo)'{-R,--repo}'[Select a repository using OWNER/NAME]:repo:'
+        ':issue:'
+        '--uri[AT URI of the issue; read from the issue when omitted. A service operator without a role passes it]:uri:'
+        '--yes[Delete without asking for confirmation]'
+        '--dry-run[Check the issue and the repository; send no deletion to the server]'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
 _gsp_issue_adopt-baseline() {
     local -i ret=1
     local -ar ___session_store=('keychain' 'file')
@@ -1915,6 +1985,7 @@ _gsp_pr() {
             'diff:Display the unified diff for a pull request round'
             'comment:'
             'edit-comment:Replace the body of a comment you wrote'
+            'delete-comment:Delete the text of a pull request comment'
             'comments:'
             'review:'
             'reviews:List the reviews of a pull request with their bodies'
@@ -1929,7 +2000,7 @@ _gsp_pr() {
         ;;
     arg)
         case "${words[1]}" in
-        create|list|view|edit|diff|comment|edit-comment|comments|review|reviews|threads|resolve|status|merge|close|reopen)
+        create|list|view|edit|diff|comment|edit-comment|delete-comment|comments|review|reviews|threads|resolve|status|merge|close|reopen)
             "_gsp_pr_${words[1]}" && ret=0
             ;;
         esac
@@ -2116,6 +2187,29 @@ _gsp_pr_edit-comment() {
         '(-F --body-file)'{-F,--body-file}'[Read the comment body from a file; use - for stdin]:body-file:'
         '--idempotency-key[Idempotency key for safe retries; generated when omitted]:idempotency-key:'
         '--dry-run[Describe the operation without applying it]'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_pr_delete-comment() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '(-R --repo)'{-R,--repo}'[Select a repository using OWNER/NAME]:repo:'
+        ':number:'
+        '--comment[AT URI of the comment to delete]:comment:'
+        '--yes[Delete without asking for confirmation]'
+        '--dry-run[Check the comment URI and the repository locally; send nothing to the server]'
         '--version[Show the version.]'
         '(-h --help)'{-h,--help}'[Show help information.]'
     )

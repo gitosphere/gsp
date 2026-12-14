@@ -59,7 +59,8 @@ Gitosphere membership is separate from Space membership.
 | `repo view [REPOSITORY]` | Show a repository; defaults to the current clone. | reader, or anyone for public |
 | `repo list` | List repositories visible to you. | Any user |
 | `repo search [QUERY]` | Search public repositories; works without login. | Anyone |
-| `repo deactivate [REPOSITORY]` | Deactivate a repository. Requires `--idempotency-key`. | admin |
+| `repo deactivate [REPOSITORY]` | Deactivate a repository. Its data is kept for 90 days; the output shows until when and the command to restore it. Requires `--idempotency-key`. | admin |
+| `repo reactivate [REPOSITORY]` | Restore a deactivated repository within its 90 days. `OWNER/NAME` is looked up among the deactivated repositories in `repo list`; pass the ID when two share a name. Requires `--idempotency-key`. | admin |
 | `repo clone REPOSITORY [DIRECTORY]` | Clone with ephemeral Git grants and set up the credential helper. | reader |
 | `repo remote set REPOSITORY` | Configure a repository-local remote and credential helper (`--remote`, `--force`). | reader |
 | `repo tree [REPOSITORY]` | List files at `--ref` and `--path`. | reader |
@@ -74,7 +75,8 @@ Gitosphere membership is separate from Space membership.
 | `space member put --space URI --did DID --read BOOL --write BOOL --yes` | Set both read and write permissions for a Space member. | Space owner |
 | `space member add --space URI --did DID --yes` | Older form replaced by `space member put`; prefer `put`. | Space owner |
 | `space member list --space URI` | List Space members. | Space owner |
-| `space delete --space URI --verification-space URI --yes` | Delete a disposable verification Space. The two URIs must match. | Space owner |
+| `space delete --space URI --yes` | Delete the Space of a private repository after Gitosphere has fully deleted the repository (90 days after `repo deactivate`). The server is asked first; a Space still in use (`SpaceInUse`) or unknown to the server (`SpaceNotRetired`) is kept, exit 3. Your records in the Space are deleted; other members' records stay in their PDS. Supports `--dry-run`. | Space owner |
+| `space delete --space URI --verification-space URI --yes` | Delete a disposable verification Space without asking Gitosphere. The two URIs must match. | Space owner |
 
 Space commands support `--dry-run`, which validates without contacting the PDS.
 Changing Space membership does not change Gitosphere roles.
@@ -125,6 +127,8 @@ Treat invitation codes as secrets.
 | `issue comment ISSUE` | Add a comment (`--body`, `--body-file`; opens an editor when neither is given). `--dry-run` signs the comment without writing it. | writer |
 | `issue comments ISSUE` | List an Issue's comments, oldest first. Edited comments carry `updatedAt`. | reader |
 | `issue edit-comment ISSUE --comment URI` | Replace the body of a comment you wrote (`--body`, `--body-file`). The comment keeps its record key and creation time. | The comment's author, with writer |
+| `issue delete-comment ISSUE --comment URI` | Delete the text of a comment. Gitosphere keeps only who wrote it, when, and who deleted it; the list shows `(deleted by ROLE at TIME)` in its place, and replies stay. The record in the author's PDS is not deleted. It cannot be undone: gsp asks first, and without a prompt it requires `--yes`. `--dry-run` only checks that the comment is an AT URI and, for `OWNER/NAME`, that the repository resolves; it sends nothing to the server, so it does not check that the comment exists or that you may delete it. Pass the repository by id (`--repo ID`) when you cannot read it by name. | The comment's author, a repository admin, or a service operator |
+| `issue delete-body ISSUE` | Delete every version of an Issue's body. The title, number, state, relations, and comments stay; `issue view` shows `(deleted by ROLE at TIME)` in place of the body, and the body can no longer be edited. The records in the authors' PDS are not deleted. It cannot be undone: gsp asks first, and without a prompt it requires `--yes`. gsp reads the Issue for its URI; a service operator without a role passes it with `--uri`. | The Issue's author, a repository admin, or a service operator |
 | `issue adopt-baseline` | Review existing Issue records with `--dry-run`, then adopt them with the returned `--source-digest`. An administrative migration, not routine repair. | admin |
 | `issue resume-mutation OPERATION_ID` | Resume publishing and committing a prepared Issue mutation after an interruption. | The original writer |
 
@@ -152,6 +156,7 @@ identifiers are passed, never a token, a session, or the body.
 | `pr comment NUMBER` | Add a comment or finding (`--body`, `--body-file`, `--round`, `--at [base:|head:]PATH[:LINE[-END]]`, `--severity info|low|medium|high|critical`, `--category`, `--blocking`). `--at` lines must be inside one hunk of the round's diff on that side; `--at PATH` comments on a changed file. A location outside the diff fails with `InvalidDiffLocation` (exit 3), whose message lists the lines the diff shows. `--path`, `--side`, `--start-line`, and `--line` remain for compatibility. `--reply-to COMMENT_URI` replies to a top-level comment of the same PR; a reply takes that comment's round and location, so it rejects `--round`, `--at`, the location options, `--severity`, `--category`, and `--blocking`, and the server rejects other targets with `InvalidReplyTo`. Opens an editor when no body option is given. | writer |
 | `pr comments NUMBER` | List comments (`--round`) as threads: current-round threads first, then `Earlier rounds`; line comments show an excerpt of the commented lines from the recorded commit, and earlier-round comments show `outdated` or `unchanged`. JSON stays a flat `comments[]` with `replyTo`, `context` (excerpt lines), and `locationChanged`. Each comment's `uri` identifies it for editing and replies. Authors show as `handle (DID)` from the handle verified when the comment was signed; the DID is authoritative. | reader |
 | `pr edit-comment NUMBER --comment URI` | Replace the body of a comment you wrote (`--body`, `--body-file`). Its round, position, severity, blocking flag, and creation time are kept. | The comment's author, with writer |
+| `pr delete-comment NUMBER --comment URI` | Delete the text of a comment, like `issue delete-comment`. Its round, position, severity, blocking flag, replies, and thread verdicts are kept. | The comment's author, a repository admin, or a service operator |
 | `pr review NUMBER` | Record one of `--comment`, `--approve`, or `--request-changes` (`--body`, `--body-file`, `--evidence-file`, `--unverified`). | writer; approval excludes the PR author |
 | `pr reviews NUMBER` | List reviews (`--round`) with their decision, reviewer as `handle (DID)`, round, and plain-text body: current round first, then `Earlier rounds`. `counts` marks the reviews the current decision is made from (`qualifying`); JSON is `reviews[]`. | reader |
 | `pr status NUMBER` | Show approvals with the approvers as `handle (DID)`, blocking findings (and how many wait for a re-check), and whether the PR is mergeable. JSON adds `approvers` (`did`, `handle`, `reviewUri`) next to `status`. | reader |

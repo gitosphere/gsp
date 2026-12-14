@@ -779,13 +779,13 @@ _gsp_repo() {
     unset 'unparsed_words[0]'
     unparsed_words=("${unparsed_words[@]}")
     case "${subcommand}" in
-    create|view|list|search|deactivate|clone|remote|tree|blob|diff|repair-space-policy)
+    create|view|list|search|deactivate|reactivate|clone|remote|tree|blob|diff|repair-space-policy)
         # Offer subcommand argument completions
         "_gsp_repo_${subcommand}"
         ;;
     *)
         # Offer subcommand completions
-        COMPREPLY+=($(compgen -W 'create view list search deactivate clone remote tree blob diff repair-space-policy' -- "${cur}"))
+        COMPREPLY+=($(compgen -W 'create view list search deactivate reactivate clone remote tree blob diff repair-space-policy' -- "${cur}"))
         ;;
     esac
 }
@@ -894,6 +894,31 @@ _gsp_repo_search() {
 }
 
 _gsp_repo_deactivate() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store --idempotency-key)
+    __gsp_offer_flags_options 1
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '--idempotency-key')
+        return
+        ;;
+    esac
+}
+
+_gsp_repo_reactivate() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
     repeating_options=()
@@ -1979,13 +2004,13 @@ _gsp_issue() {
     unset 'unparsed_words[0]'
     unparsed_words=("${unparsed_words[@]}")
     case "${subcommand}" in
-    create|list|view|edit|close|reopen|comment|comments|edit-comment|adopt-baseline|resume-mutation)
+    create|list|view|edit|close|reopen|comment|comments|edit-comment|delete-comment|delete-body|adopt-baseline|resume-mutation)
         # Offer subcommand argument completions
         "_gsp_issue_${subcommand}"
         ;;
     *)
         # Offer subcommand completions
-        COMPREPLY+=($(compgen -W 'create list view edit close reopen comment comments edit-comment adopt-baseline resume-mutation' -- "${cur}"))
+        COMPREPLY+=($(compgen -W 'create list view edit close reopen comment comments edit-comment delete-comment delete-body adopt-baseline resume-mutation' -- "${cur}"))
         ;;
     esac
 }
@@ -2335,6 +2360,62 @@ _gsp_issue_edit-comment() {
     esac
 }
 
+_gsp_issue_delete-comment() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --yes --dry-run --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --comment)
+    __gsp_offer_flags_options 1
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '-R'|'--repo')
+        return
+        ;;
+    '--comment')
+        return
+        ;;
+    esac
+}
+
+_gsp_issue_delete-body() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --yes --dry-run --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --uri)
+    __gsp_offer_flags_options 1
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '-R'|'--repo')
+        return
+        ;;
+    '--uri')
+        return
+        ;;
+    esac
+}
+
 _gsp_issue_adopt-baseline() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
@@ -2400,13 +2481,13 @@ _gsp_pr() {
     unset 'unparsed_words[0]'
     unparsed_words=("${unparsed_words[@]}")
     case "${subcommand}" in
-    create|list|view|edit|diff|comment|edit-comment|comments|review|reviews|threads|resolve|status|merge|close|reopen)
+    create|list|view|edit|diff|comment|edit-comment|delete-comment|comments|review|reviews|threads|resolve|status|merge|close|reopen)
         # Offer subcommand argument completions
         "_gsp_pr_${subcommand}"
         ;;
     *)
         # Offer subcommand completions
-        COMPREPLY+=($(compgen -W 'create list view edit diff comment edit-comment comments review reviews threads resolve status merge close reopen' -- "${cur}"))
+        COMPREPLY+=($(compgen -W 'create list view edit diff comment edit-comment delete-comment comments review reviews threads resolve status merge close reopen' -- "${cur}"))
         ;;
     esac
 }
@@ -2690,6 +2771,34 @@ _gsp_pr_edit-comment() {
         return
         ;;
     '--idempotency-key')
+        return
+        ;;
+    esac
+}
+
+_gsp_pr_delete-comment() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --yes --dry-run --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --comment)
+    __gsp_offer_flags_options 1
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '-R'|'--repo')
+        return
+        ;;
+    '--comment')
         return
         ;;
     esac
