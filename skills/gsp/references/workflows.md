@@ -1,8 +1,9 @@
 # Gitosphere workflows
 
 Use only the sections relevant to the request. Examples use placeholders such
-as `PROFILE`, `OWNER/REPO`, and `NUMBER`; resolve them before execution. Verify
-every command and option against the installed executable's help.
+as `PROFILE`, `OWNER/REPO`, `ACCOUNT` (a DID or a handle), and `NUMBER`;
+resolve them before execution. Verify every command and option against the
+installed executable's help.
 
 ## Authentication and environment
 
@@ -73,10 +74,10 @@ within the user's request. A successful clone or fetch does not grant push acces
 ```sh
 gsp --profile PROFILE org get --organization ORG --json --non-interactive
 gsp --profile PROFILE member list --repo OWNER/REPO --json --non-interactive
-gsp --profile PROFILE member add --repo OWNER/REPO --principal DID --role reader \
+gsp --profile PROFILE member add --repo OWNER/REPO --account ACCOUNT --role reader \
   --idempotency-key REQUEST_KEY --dry-run --json --non-interactive
-gsp --profile PROFILE access explain --kind repository --repository-id REPOSITORY_ID \
-  --principal DID --action read --json --non-interactive
+gsp --profile PROFILE access explain --kind repository --repo OWNER/REPO \
+  --account ACCOUNT --action read --json --non-interactive
 gsp --profile PROFILE audit list --max-count 50 --json --non-interactive
 ```
 
@@ -124,9 +125,9 @@ For the authorized write, remove `--dry-run`, keeping the reviewed input. Read
 the Issue back and compare the actual body, including newlines and literal
 backslash sequences. Do not pass JSON-escaped Markdown as a shell argument.
 Close/reopen use the same inspect, target, idempotency, and read-back discipline.
-Creation may generate a key when omitted, but automation that may retry should
-supply one. Non-interactive edits require a key. Reuse a key only for identical
-logical requests; an idempotency conflict is not permission to try a fresh key.
+Every write generates a key when `--idempotency-key` is omitted, but automation
+that may retry should supply one. Reuse a key only for identical logical
+requests; an idempotency conflict is not permission to try a fresh key.
 
 Issue comments are writes too. Add one with `issue comment NUMBER --body-file
 comment.md`, and take a comment's `uri` from `issue comments NUMBER --json`
@@ -143,8 +144,10 @@ gsp --profile PROFILE issue edit-comment NUMBER --repo OWNER/REPO --comment COMM
 On revision conflicts, fetch the current state and reconcile concurrent changes
 with the user's intent before a new write. On interrupted mutations, inspect
 the returned operation ID and supported `issue resume-mutation` workflow; retain
-the same profile and repository. Baseline adoption is an administrative migration,
-not routine repair for a failed edit. Do not adopt or reset data automatically.
+the same profile and repository. A repository without Issue records needs no
+baseline step. `IssueBaselineRequired` means it holds older Issue records that an
+admin must review and adopt; adoption is an administrative migration, not routine
+repair for a failed edit. Do not adopt or reset data automatically.
 
 ## Pull requests, reviews, and merges
 
@@ -167,7 +170,9 @@ with a file and confirm it through read-back after creation or editing.
 Reviews and comments are writes. If requested, inspect the current PR and round,
 then use the installed `pr review` options (`--comment`, `--approve`, or
 `--request-changes`) and body-file support. Supply a stable key where supported.
-Do not add a guessed `--dry-run` to review or `pr comment` commands.
+`pr comment --dry-run` and `pr review --dry-run` have the server check and sign the
+record without writing it to your PDS; repeating the write with the same key
+returns the same record.
 
 ```sh
 gsp --profile PROFILE pr comments NUMBER --repo OWNER/REPO --json --non-interactive
@@ -262,6 +267,30 @@ diagnostic rather than inventing JSON fields.
 | 6 | Event cursor expired | Drop the saved cursor, read the current state again, then follow new events. |
 | 64 | Invalid usage/configuration | Recheck installed help and explicit target configuration. |
 | 75 | Temporary failure | Respect retry metadata; retry safe reads within a bounded budget, reconcile writes first. |
+
+When a write fails after its request may have been sent (`error.category` is
+`transport`, `temporary`, `unexpected`, or `cancelled`, or `error.retryable` is
+true) and gsp generated its key, the error carries `error.idempotencyKey`. Retry
+the same command with `--idempotency-key` set to that value so the write applies
+at most once; do not retry with a fresh key. A key you supplied is not echoed.
+For `invite create`, a retry that replays an invitation which was in fact
+created does not return its code again; if the code was lost, revoke that
+invitation and issue a new one.
+
+A missing target exits 3. `ResourceNotFound` means the selected repository (or
+organization) does not exist or you cannot read it; the two are not told apart.
+`RecordNotFound` means the repository was found but the Issue, pull request, or
+notification you named was not. Tree, blob, and diff reads, and mention candidates,
+also answer `ResourceNotFound` for a missing path, revision, Issue, or pull request;
+the message says which.
+
+Writes that cannot be undone, or that remove another account's access (`invite
+revoke`, `member remove`, `access suspend`, `ruleset delete`, `org syncer remove`,
+`repo deactivate`, `space delete`, `space member put`, and the comment and body
+deletions), ask `[y/N]` on a terminal. Without a prompt (`--json`,
+`--non-interactive`, or no terminal) they exit 64 with `--yes is required ...` and
+send nothing. Pass `--yes` only for a write the user authorized; `--dry-run` never
+asks.
 
 `retryable: true` does not prove that repeating a write is safe. A timeout or lost
 response can occur after a mutation was accepted. Preserve operation IDs and

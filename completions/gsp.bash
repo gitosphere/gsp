@@ -486,7 +486,7 @@ _gsp_org_syncer_register() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --dry-run --no-browser --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store --organization --organization-id --idempotency-key --did)
+    non_repeating_options=(--profile --timeout-seconds --session-store --organization --organization-id --idempotency-key --account)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -510,7 +510,7 @@ _gsp_org_syncer_register() {
     '--idempotency-key')
         return
         ;;
-    '--did')
+    '--account')
         return
         ;;
     esac
@@ -518,7 +518,7 @@ _gsp_org_syncer_register() {
 
 _gsp_org_syncer_remove() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --yes --version -h --help)
     repeating_options=()
     non_repeating_options=(--profile --timeout-seconds --session-store --organization --organization-id --idempotency-key)
     __gsp_offer_flags_options 0
@@ -605,7 +605,7 @@ _gsp_member_add() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store --organization --organization-id -R --repo --repository-id --idempotency-key --principal --role)
+    non_repeating_options=(--profile --timeout-seconds --session-store --organization --organization-id -R --repo --idempotency-key --account --role)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -629,13 +629,10 @@ _gsp_member_add() {
     '-R'|'--repo')
         return
         ;;
-    '--repository-id')
-        return
-        ;;
     '--idempotency-key')
         return
         ;;
-    '--principal')
+    '--account')
         return
         ;;
     '--role')
@@ -648,7 +645,7 @@ _gsp_member_list() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --no-pager --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store --organization --organization-id -R --repo --repository-id --skip --max-count)
+    non_repeating_options=(--profile --timeout-seconds --session-store --organization --organization-id -R --repo --skip --max-count)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -670,9 +667,6 @@ _gsp_member_list() {
         return
         ;;
     '-R'|'--repo')
-        return
-        ;;
-    '--repository-id')
         return
         ;;
     '--skip')
@@ -688,7 +682,7 @@ _gsp_member_update() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store --organization --organization-id -R --repo --repository-id --idempotency-key --principal --role)
+    non_repeating_options=(--profile --timeout-seconds --session-store --organization --organization-id -R --repo --idempotency-key --account --role)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -712,13 +706,10 @@ _gsp_member_update() {
     '-R'|'--repo')
         return
         ;;
-    '--repository-id')
-        return
-        ;;
     '--idempotency-key')
         return
         ;;
-    '--principal')
+    '--account')
         return
         ;;
     '--role')
@@ -729,9 +720,9 @@ _gsp_member_update() {
 
 _gsp_member_remove() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --yes --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store --organization --organization-id -R --repo --repository-id --idempotency-key --principal)
+    non_repeating_options=(--profile --timeout-seconds --session-store --organization --organization-id -R --repo --idempotency-key --account)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -755,13 +746,10 @@ _gsp_member_remove() {
     '-R'|'--repo')
         return
         ;;
-    '--repository-id')
-        return
-        ;;
     '--idempotency-key')
         return
         ;;
-    '--principal')
+    '--account')
         return
         ;;
     esac
@@ -895,7 +883,7 @@ _gsp_repo_search() {
 
 _gsp_repo_deactivate() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --yes --version -h --help)
     repeating_options=()
     non_repeating_options=(--profile --timeout-seconds --session-store --idempotency-key)
     __gsp_offer_flags_options 1
@@ -1073,7 +1061,7 @@ _gsp_repo_diff() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --no-pager --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store --repository --color)
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --color)
     __gsp_offer_flags_options 2
 
     # Offer option value completions
@@ -1088,7 +1076,7 @@ _gsp_repo_diff() {
         __gsp_add_completions -W 'keychain'$'\n''file'
         return
         ;;
-    '--repository')
+    '-R'|'--repo')
         return
         ;;
     '--color')
@@ -1172,7 +1160,7 @@ _gsp_space_member_put() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --yes --dry-run --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store --space --did --read --write)
+    non_repeating_options=(--profile --timeout-seconds --session-store --space --account --read --write)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -1190,7 +1178,7 @@ _gsp_space_member_put() {
     '--space')
         return
         ;;
-    '--did')
+    '--account')
         return
         ;;
     '--read')
@@ -1206,7 +1194,7 @@ _gsp_space_member_add() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --yes --dry-run --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store --space --did)
+    non_repeating_options=(--profile --timeout-seconds --session-store --space --account)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -1224,7 +1212,7 @@ _gsp_space_member_add() {
     '--space')
         return
         ;;
-    '--did')
+    '--account')
         return
         ;;
     esac
@@ -1683,7 +1671,7 @@ _gsp_invite_list() {
 
 _gsp_invite_revoke() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --yes --version -h --help)
     repeating_options=()
     non_repeating_options=(--profile --timeout-seconds --session-store --idempotency-key)
     __gsp_offer_flags_options 1
@@ -1761,7 +1749,7 @@ _gsp_access_explain() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store --kind --organization --organization-id --project --project-id --repository-id --space-id --ref --collection --record-uri --principal --action)
+    non_repeating_options=(--profile --timeout-seconds --session-store --kind --organization --organization-id --project --project-id -R --repo --space-id --ref --collection --record-uri --account --action)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -1792,7 +1780,7 @@ _gsp_access_explain() {
     '--project-id')
         return
         ;;
-    '--repository-id')
+    '-R'|'--repo')
         return
         ;;
     '--space-id')
@@ -1807,7 +1795,7 @@ _gsp_access_explain() {
     '--record-uri')
         return
         ;;
-    '--principal')
+    '--account')
         return
         ;;
     '--action')
@@ -1893,7 +1881,7 @@ _gsp_access_grant() {
 
 _gsp_access_suspend() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --yes --version -h --help)
     repeating_options=()
     non_repeating_options=(--profile --timeout-seconds --session-store --idempotency-key)
     __gsp_offer_flags_options 1
@@ -2678,7 +2666,7 @@ _gsp_pr_diff() {
 
 _gsp_pr_comment() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --blocking --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --blocking --dry-run --version -h --help)
     repeating_options=()
     non_repeating_options=(--profile --timeout-seconds --session-store -R --repo -b --body -F --body-file --round --at --path --side --start-line --line --severity --category --reply-to --idempotency-key)
     __gsp_offer_flags_options 1
@@ -2840,7 +2828,7 @@ _gsp_pr_comments() {
 
 _gsp_pr_review() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --comment --approve --request-changes --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --comment --approve --request-changes --dry-run --version -h --help)
     repeating_options=(--unverified)
     non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --round -b --body -F --body-file --evidence-file --idempotency-key)
     __gsp_offer_flags_options 1
@@ -3240,7 +3228,7 @@ _gsp_ruleset_set() {
 
 _gsp_ruleset_delete() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --yes --version -h --help)
     repeating_options=()
     non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --idempotency-key)
     __gsp_offer_flags_options 1
@@ -3293,7 +3281,7 @@ _gsp_mention_candidates() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --no-pager --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --issue --pr --prefix --skip --max-count)
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --issue --pull-request --prefix --skip --max-count)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -3314,7 +3302,7 @@ _gsp_mention_candidates() {
     '--issue')
         return
         ;;
-    '--pr')
+    '--pull-request')
         return
         ;;
     '--prefix')
@@ -3535,7 +3523,7 @@ _gsp_notifications_show() {
 
 _gsp_notifications_read() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --all --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --all --version -h --help)
     repeating_options=()
     non_repeating_options=(--profile --timeout-seconds --session-store)
     __gsp_offer_flags_options -1
@@ -3654,7 +3642,7 @@ _gsp_notify_webhook_set() {
 
 _gsp_notify_webhook_remove() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
     repeating_options=()
     non_repeating_options=(--profile --timeout-seconds --session-store)
     __gsp_offer_flags_options 0
@@ -3743,7 +3731,7 @@ _gsp_notify_email_verify() {
 
 _gsp_notify_email_remove() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
     repeating_options=()
     non_repeating_options=(--profile --timeout-seconds --session-store)
     __gsp_offer_flags_options 0

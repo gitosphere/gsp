@@ -13,9 +13,14 @@ and status. Each line gives the offset from the start of the process and the
 duration in milliseconds. The lines never include tokens, bodies, or query
 strings, and standard output is unchanged.
 Lists take `--skip` and `--max-count` (default 50) and may take `--no-pager`.
-Writes that take `--idempotency-key` and `--dry-run` follow the rules in
-[workflows.md](workflows.md). Issue and PR commands select the repository with
+Every write takes an optional `--idempotency-key` (generated when omitted) and
+follows the rules in [workflows.md](workflows.md). Issue and PR commands select the repository with
 `-R, --repo OWNER/NAME`; repository commands take a positional repository.
+`ACCOUNT` below is a DID or a handle. gsp resolves a handle to its DID before
+sending the request, and exits `64` when it cannot. The `OWNER` of a personal
+repository is its account, as a DID or a handle; output always shows the DID.
+An `OWNER` or `--organization` name that looks like a handle (contains a dot) is
+always resolved as a handle; select an Organization with such a name by ID.
 
 Roles in the "Who" column are the minimum Gitosphere role on the target
 (`reader` < `writer` < `admin`, and `owner` has every `admin` permission).
@@ -37,43 +42,43 @@ column as guidance, not as a permission check.
 
 | Command | Purpose | Who |
 | --- | --- | --- |
-| `org create --name NAME` | Create an Organization. Requires `--idempotency-key`; supports `--dry-run`. | Any signed-in user; becomes owner |
+| `org create --name NAME` | Create an Organization. Supports `--dry-run`. | Any signed-in user; becomes owner |
 | `org get --organization NAME` or `--organization-id ID` | Show an Organization. | Member |
 | `org list` | List Organizations visible to you. | Any user |
-| `member list` | List members of an Organization (`--organization`, `--organization-id`) or repository (`--repo`, `--repository-id`). | Member |
-| `member add --principal DID --role ROLE` | Add a member with role `owner`, `admin`, `writer`, or `reader`. | admin |
-| `member update --principal DID --role ROLE` | Change a member's role. | admin |
-| `member remove --principal DID` | Remove a member. | admin |
-| `org syncer register --did DID` | Register a dedicated account as the Organization's space syncer, so the server can read its Space repositories in the background. Opens the authorization page and waits for the outcome; sign in as the syncer account. `--no-browser` prints the URL and still waits; `--non-interactive` prints the URL and a request ID without waiting (read the outcome with `status --request-id`). Requires `--idempotency-key`; supports `--dry-run`. | owner |
-| `org syncer remove` | Remove the space syncer and try to revoke its session. Requires `--idempotency-key`; supports `--dry-run`. | admin |
+| `member list` | List members of an Organization (`--organization`, `--organization-id`) or repository (`-R/--repo`, `OWNER/NAME` or a repository ID). | Member |
+| `member add --account ACCOUNT --role ROLE` | Add a member with role `owner`, `admin`, `writer`, or `reader`. | admin |
+| `member update --account ACCOUNT --role ROLE` | Change a member's role. | admin |
+| `member remove --account ACCOUNT --yes` | Remove a member. Asks for confirmation unless `--yes` is given. | admin |
+| `org syncer register --account ACCOUNT` | Register a dedicated account as the Organization's space syncer, so the server can read its Space repositories in the background. Opens the authorization page and waits for the outcome; sign in as the syncer account. `--no-browser` prints the URL and still waits; `--non-interactive` prints the URL and a request ID without waiting (read the outcome with `status --request-id`). Supports `--dry-run`. | owner |
+| `org syncer remove --yes` | Remove the space syncer and try to revoke its session. Space membership stops following the Organization until a syncer is registered again. Asks for confirmation unless `--yes` is given. Supports `--dry-run`. | admin |
 | `org syncer status` | Show the space syncer, its state, and when its session ends. `--request-id` shows the outcome of your registration. | Member |
 
-Membership writes require `--idempotency-key` and support `--dry-run`.
+Membership writes support `--dry-run`.
 Gitosphere membership is separate from Space membership.
 
 ## Repositories
 
 | Command | Purpose | Who |
 | --- | --- | --- |
-| `repo create NAME` | Create a repository and publish its record. `--public` stores metadata on your PDS; `--internal` or `--private` store it in a Space. Requires `--idempotency-key`. | Any user |
+| `repo create NAME` | Create a repository and publish its record. `--public` stores metadata on your PDS; `--internal` or `--private` store it in a Space. | Any user |
 | `repo view [REPOSITORY]` | Show a repository; defaults to the current clone. | reader, or anyone for public |
 | `repo list` | List repositories visible to you. | Any user |
 | `repo search [QUERY]` | Search public repositories; works without login. | Anyone |
-| `repo deactivate [REPOSITORY]` | Deactivate a repository. Its data is kept for 90 days; the output shows until when and the command to restore it. Requires `--idempotency-key`. | admin |
-| `repo reactivate [REPOSITORY]` | Restore a deactivated repository within its 90 days. `OWNER/NAME` is looked up among the deactivated repositories in `repo list`; pass the ID when two share a name. Requires `--idempotency-key`. | admin |
+| `repo deactivate [REPOSITORY] --yes` | Deactivate a repository. Its data is kept for 90 days; the output shows until when and the command to restore it. Asks for confirmation unless `--yes` is given. Supports `--dry-run`. | admin |
+| `repo reactivate [REPOSITORY]` | Restore a deactivated repository within its 90 days. `OWNER/NAME` is looked up among the deactivated repositories in `repo list`; pass the ID when two share a name. | admin |
 | `repo clone REPOSITORY [DIRECTORY]` | Clone with ephemeral Git grants and set up the credential helper. | reader |
 | `repo remote set REPOSITORY` | Configure a repository-local remote and credential helper (`--remote`, `--force`). | reader |
 | `repo tree [REPOSITORY]` | List files at `--ref` and `--path`. | reader |
 | `repo blob PATH [REPOSITORY]` | Show a file at `--ref`. On a terminal, the content goes to `GSP_VIEWER`, then `bat --file-name PATH`, then the pager (`GSP_PAGER`, `PAGER`, `less`); an empty `GSP_VIEWER` or `--no-pager` writes it directly. Pipes, redirects, `--json`, and `--non-interactive` always get the bytes unchanged. `--color auto|always|never`. | reader |
-| `repo diff BASE HEAD` | Show the unified diff between two exact commits (`--repository`, `--color`, `--no-pager`). | reader |
+| `repo diff BASE HEAD` | Show the unified diff between two exact commits (`-R/--repo`, `--color`, `--no-pager`). | reader |
 | `repo repair-space-policy` | Point a private repository's Space at the current Gitosphere managing app. Use `--dry-run` first. | admin |
 
 ## Spaces
 
 | Command | Purpose | Who |
 | --- | --- | --- |
-| `space member put --space URI --did DID --read BOOL --write BOOL --yes` | Set both read and write permissions for a Space member. | Space owner |
-| `space member add --space URI --did DID --yes` | Older form replaced by `space member put`; prefer `put`. | Space owner |
+| `space member put --space URI --account ACCOUNT --read BOOL --write BOOL --yes` | Set both read and write permissions for a Space member. | Space owner |
+| `space member add --space URI --account ACCOUNT --yes` | Older form replaced by `space member put`; prefer `put`. | Space owner |
 | `space member list --space URI` | List Space members. | Space owner |
 | `space delete --space URI --yes` | Delete the Space of a private repository after Gitosphere has fully deleted the repository (90 days after `repo deactivate`). The server is asked first; a Space still in use (`SpaceInUse`) or unknown to the server (`SpaceNotRetired`) is kept, exit 3. Your records in the Space are deleted; other members' records stay in their PDS. Supports `--dry-run`. | Space owner |
 | `space delete --space URI --verification-space URI --yes` | Delete a disposable verification Space without asking Gitosphere. The two URIs must match. | Space owner |
@@ -96,22 +101,22 @@ Changing Space membership does not change Gitosphere roles.
 | `quota reconcile --scope SCOPE --subject SUBJECT` | Recalculate recorded usage. | service admin |
 | `invite create` | Issue an invitation code (`--max-uses`, `--expires-in-seconds`). The code is shown only in the first successful response. | service admin |
 | `invite list` | List invitation metadata without codes. | service admin |
-| `invite revoke INVITE_ID` | Revoke an invitation. | service admin |
+| `invite revoke INVITE_ID --yes` | Revoke an invitation; it cannot be restored. Asks for confirmation unless `--yes` is given. | service admin |
 | `invite redeem` | Redeem a code for your DID. Read it with `--code-file PATH` or `--code-file -`; otherwise it is prompted without echo. | Any user |
 | `access status` | Show your own service admission status. | Any user |
 | `access list` | List service admissions. | service admin |
-| `access grant DID` | Grant service access. | service admin |
-| `access suspend DID` | Suspend service access. | service admin |
-| `access resume DID` | Resume suspended access. | service admin |
+| `access grant ACCOUNT` | Grant service access. | service admin |
+| `access suspend ACCOUNT --yes` | Suspend service access until `access resume`. Asks for confirmation unless `--yes` is given. | service admin |
+| `access resume ACCOUNT` | Resume suspended access. | service admin |
 
-Administrative writes require `--idempotency-key` and support `--dry-run`.
+Administrative writes support `--dry-run`.
 Treat invitation codes as secrets.
 
 ## Access decisions and audit
 
 | Command | Purpose | Who |
 | --- | --- | --- |
-| `access explain --kind KIND --principal DID --action ACTION` | Ask the server to evaluate a policy decision for an `organization`, `project`, `repository`, `space`, or `record` target. An evaluated denial exits `5` with the decision on stdout. | Member of the target |
+| `access explain --kind KIND --account ACCOUNT --action ACTION` | Ask the server to evaluate a policy decision for an `organization`, `project`, `repository`, `space`, or `record` target. An evaluated denial exits `5` with the decision on stdout. | Member of the target |
 | `audit list` | List secret-safe audit events visible to you. | Any user |
 
 ## Issues
@@ -129,7 +134,7 @@ Treat invitation codes as secrets.
 | `issue edit-comment ISSUE --comment URI` | Replace the body of a comment you wrote (`--body`, `--body-file`). The comment keeps its record key and creation time. | The comment's author, with writer |
 | `issue delete-comment ISSUE --comment URI` | Delete the text of a comment. Gitosphere keeps only who wrote it, when, and who deleted it; the list shows `(deleted by ROLE at TIME)` in its place, and replies stay. The record in the author's PDS is not deleted. It cannot be undone: gsp asks first, and without a prompt it requires `--yes`. `--dry-run` only checks that the comment is an AT URI and, for `OWNER/NAME`, that the repository resolves; it sends nothing to the server, so it does not check that the comment exists or that you may delete it. Pass the repository by id (`--repo ID`) when you cannot read it by name. | The comment's author, a repository admin, or a service operator |
 | `issue delete-body ISSUE` | Delete every version of an Issue's body. The title, number, state, relations, and comments stay; `issue view` shows `(deleted by ROLE at TIME)` in place of the body, and the body can no longer be edited. The records in the authors' PDS are not deleted. It cannot be undone: gsp asks first, and without a prompt it requires `--yes`. gsp reads the Issue for its URI; a service operator without a role passes it with `--uri`. | The Issue's author, a repository admin, or a service operator |
-| `issue adopt-baseline` | Review existing Issue records with `--dry-run`, then adopt them with the returned `--source-digest`. An administrative migration, not routine repair. | admin |
+| `issue adopt-baseline` | Review existing Issue records with `--dry-run`, then adopt them with the returned `--source-digest`. Needed only when Issue changes fail with `IssueBaselineRequired`; a repository without Issue records adopts an empty baseline with its first Issue. An administrative migration, not routine repair. | admin |
 | `issue resume-mutation OPERATION_ID` | Resume publishing and committing a prepared Issue mutation after an interruption. | The original writer |
 
 `ISSUE` accepts `NUMBER`, `#NUMBER`, `OWNER/REPO#NUMBER`, or an Issue AT URI.
@@ -149,15 +154,15 @@ identifiers are passed, never a token, a session, or the body.
 | Command | Purpose | Who |
 | --- | --- | --- |
 | `pr create --title TITLE` | Create a PR from `--head` into `--base` (`--body`, `--body-file`). | writer |
-| `pr list` | List PRs (`--state open|closed|merged|all`, `--author DID`). `--search WORDS` keeps PRs whose title, body, comments, or reviews contain every word, like `issue list --search`; it cannot be combined with `--author`. `--sort number|created|updated` and `--order asc|desc` work as in `issue list`; `updated` does not count comments or reviews. | reader |
+| `pr list` | List PRs (`--state open|closed|merged|all`, `--author ACCOUNT`). `--search WORDS` keeps PRs whose title, body, comments, or reviews contain every word, like `issue list --search`; it cannot be combined with `--author`. `--sort number|created|updated` and `--order asc|desc` work as in `issue list`; `updated` does not count comments or reviews. | reader |
 | `pr view NUMBER` | Show a PR with its rounds; the human output ends with the current round's reviews. JSON stays the PR alone. | reader |
 | `pr edit NUMBER` | Edit the title or body (`--title`, `--body`, `--body-file`, `--editor`). | writer |
 | `pr diff NUMBER` | Show the unified diff for a round (`--round`, `--color`, `--no-pager`). | reader |
-| `pr comment NUMBER` | Add a comment or finding (`--body`, `--body-file`, `--round`, `--at [base:|head:]PATH[:LINE[-END]]`, `--severity info|low|medium|high|critical`, `--category`, `--blocking`). `--at` lines must be inside one hunk of the round's diff on that side; `--at PATH` comments on a changed file. A location outside the diff fails with `InvalidDiffLocation` (exit 3), whose message lists the lines the diff shows. `--path`, `--side`, `--start-line`, and `--line` remain for compatibility. `--reply-to COMMENT_URI` replies to a top-level comment of the same PR; a reply takes that comment's round and location, so it rejects `--round`, `--at`, the location options, `--severity`, `--category`, and `--blocking`, and the server rejects other targets with `InvalidReplyTo`. Opens an editor when no body option is given. | writer |
+| `pr comment NUMBER` | Add a comment or finding (`--body`, `--body-file`, `--round`, `--at [base:|head:]PATH[:LINE[-END]]`, `--severity info|low|medium|high|critical`, `--category`, `--blocking`). `--at` lines must be inside one hunk of the round's diff on that side; `--at PATH` comments on a changed file. A location outside the diff fails with `InvalidDiffLocation` (exit 3), whose message lists the lines the diff shows. `--path`, `--side`, `--start-line`, and `--line` remain for compatibility. `--reply-to COMMENT_URI` replies to a top-level comment of the same PR; a reply takes that comment's round and location, so it rejects `--round`, `--at`, the location options, `--severity`, `--category`, and `--blocking`, and the server rejects other targets with `InvalidReplyTo`. Opens an editor when no body option is given. `--dry-run` has the server check and sign the comment without writing it to your PDS. | writer |
 | `pr comments NUMBER` | List comments (`--round`) as threads: current-round threads first, then `Earlier rounds`; line comments show an excerpt of the commented lines from the recorded commit, and earlier-round comments show `outdated` or `unchanged`. JSON stays a flat `comments[]` with `replyTo`, `context` (excerpt lines), and `locationChanged`. Each comment's `uri` identifies it for editing and replies. Authors show as `handle (DID)` from the handle verified when the comment was signed; the DID is authoritative. | reader |
 | `pr edit-comment NUMBER --comment URI` | Replace the body of a comment you wrote (`--body`, `--body-file`). Its round, position, severity, blocking flag, and creation time are kept. | The comment's author, with writer |
 | `pr delete-comment NUMBER --comment URI` | Delete the text of a comment, like `issue delete-comment`. Its round, position, severity, blocking flag, replies, and thread verdicts are kept. | The comment's author, a repository admin, or a service operator |
-| `pr review NUMBER` | Record one of `--comment`, `--approve`, or `--request-changes` (`--body`, `--body-file`, `--evidence-file`, `--unverified`). | writer; approval excludes the PR author |
+| `pr review NUMBER` | Record one of `--comment`, `--approve`, or `--request-changes` (`--body`, `--body-file`, `--evidence-file`, `--unverified`). `--dry-run` has the server sign the review without writing it to your PDS. | writer; approval excludes the PR author |
 | `pr reviews NUMBER` | List reviews (`--round`) with their decision, reviewer as `handle (DID)`, round, and plain-text body: current round first, then `Earlier rounds`. `counts` marks the reviews the current decision is made from (`qualifying`); JSON is `reviews[]`. | reader |
 | `pr status NUMBER` | Show approvals with the approvers as `handle (DID)`, blocking findings (and how many wait for a re-check), and whether the PR is mergeable. JSON adds `approvers` (`did`, `handle`, `reviewUri`) next to `status`. | reader |
 | `pr threads NUMBER` | List blocking threads by state: `unresolved` in the round raised or last confirmed, `pending-recheck` once a later round exists, `resolved`. A thread whose lines a later round left unchanged is carried over and stays `unresolved`. Shows the earlier excerpt, any proposal, and `Now:` with the estimated place and excerpt in the current round. `--state` filters; JSON is `threads[]` of comment views with `threadState`, `proposedVerdict`, and `currentLocation`. | reader |
@@ -179,8 +184,8 @@ methods exits 3 with `RulesetUnsupported`.
 | `ruleset list` | The rules in the order they are applied. JSON is `rules[]` with `pattern`, `minimumRole`, `allowCreate`, `allowUpdate`, `allowDelete`, `requireFastForward`, `requirePullRequest`, `requiredApprovals`, `priority`, `updatedAt`, `updatedBy`. | repository reader |
 | `ruleset view PATTERN` | One rule by its exact pattern; `RulesetNotFound` (exit 3) when there is none. | repository reader |
 | `ruleset check BRANCH` | The rule that applies to a branch (`refs/heads/BRANCH`) or a full ref such as `refs/tags/v1`. JSON `rule` is absent when no rule matches. | repository reader |
-| `ruleset set PATTERN` | Create the rule or change it; fields left out keep their values. `--min-role` (writer, admin, or owner), `--[no-]allow-create`, `--[no-]allow-update`, `--[no-]allow-delete`, `--[no-]require-fast-forward`, `--[no-]require-pull-request` (direct pushes may not update an existing branch; merges still can), `--required-approvals 0-10` (approvals a merge into the branch needs), `--priority 0-1000`. A new pattern needs `--min-role` and `--priority`. Patterns start with `refs/heads/` or `refs/tags/` and may end in `*`; pull request fields are for branches only, and a rule cannot both require pull requests and allow deletes. Requires `--idempotency-key`; supports `--dry-run`. Older push sessions fail with `git-push-policy-stale` after a change. | repository admin |
-| `ruleset delete PATTERN` | Delete the rule; refs only it matched are refused afterwards. Requires `--idempotency-key`; supports `--dry-run`. | repository admin |
+| `ruleset set PATTERN` | Create the rule or change it; fields left out keep their values. `--min-role` (writer, admin, or owner), `--[no-]allow-create`, `--[no-]allow-update`, `--[no-]allow-delete`, `--[no-]require-fast-forward`, `--[no-]require-pull-request` (direct pushes may not update an existing branch; merges still can), `--required-approvals 0-10` (approvals a merge into the branch needs), `--priority 0-1000`. A new pattern needs `--min-role` and `--priority`. Patterns start with `refs/heads/` or `refs/tags/` and may end in `*`; pull request fields are for branches only, and a rule cannot both require pull requests and allow deletes. Supports `--dry-run`. Older push sessions fail with `git-push-policy-stale` after a change. | repository admin |
+| `ruleset delete PATTERN --yes` | Delete the rule; refs only it matched are refused afterwards. Asks for confirmation unless `--yes` is given. Supports `--dry-run`. | repository admin |
 
 ## Mentions
 
@@ -189,7 +194,7 @@ that do not resolve. To find who to mention while writing:
 
 | Command | Purpose | Who |
 | --- | --- | --- |
-| `mention candidates` | Handles a body in the repository can mention (`-R/--repo`, else `GITOSPHERE_REPO` or the checkout). `--issue N` or `--pr N` puts that Issue's or pull request's author, commenters, and reviewers first; repository members follow, but only for people with a role on the repository. `--prefix TEXT` keeps handles starting with it (a leading `@` and ASCII case are ignored). JSON has `candidates` (`did`, `handle`, `reasons`) and `complete`; `complete: false` means some handles could not be checked in time, so run it again. A server without the method exits 3 with `MentionCandidatesUnsupported`. | repository reader |
+| `mention candidates` | Handles a body in the repository can mention (`-R/--repo`, else `GITOSPHERE_REPO` or the checkout). `--issue N` or `--pull-request N` puts that Issue's or pull request's author, commenters, and reviewers first; repository members follow, but only for people with a role on the repository. `--prefix TEXT` keeps handles starting with it (a leading `@` and ASCII case are ignored). JSON has `candidates` (`did`, `handle`, `reasons`) and `complete`; `complete: false` means some handles could not be checked in time, so run it again. A server without the method exits 3 with `MentionCandidatesUnsupported`. | repository reader |
 | `lsp` | A Language Server Protocol server on stdio for the editor, not for scripts. In an editor that gsp opened (`GITOSPHERE_EDIT_KIND` and `GITOSPHERE_REPO` set), typing `@` in a Markdown body offers the handles `mention candidates` lists, with the DID as the detail; not inside code, links, or images. Elsewhere it offers nothing and reports no error. Only completion is provided; keep a Markdown server for the rest. | repository reader |
 
 ## Events
@@ -206,7 +211,7 @@ without holding the cursor back. Event types are listed in the server's
 | Command | Purpose | Who |
 | --- | --- | --- |
 | `events list` | Print events after `--after`, from the oldest kept event without it (`--kind`, `--max-count` up to 1000, `--no-pager`). JSON has `events` and `nextCursor`. `gsp events` alone runs this. | reader |
-| `events watch` | Keep polling (`--interval`, default 10 seconds) and print each new event as one JSON line. Without `--after` it starts from now. Temporary failures are retried; other failures exit with their status. `--pull-request`, `--issue`, `--actor` and `--round` print only matching events (all must match). `--count N` exits 0 after N matching lines; `--wait-seconds S` (requires `--count`) exits 75 (`EventWaitTimedOut`) if they do not arrive in time. | reader |
+| `events watch` | Keep polling (`--interval`, default 10 seconds) and print each new event as one JSON line. Without `--after` it starts from now. Temporary failures are retried; other failures exit with their status. `--pull-request`, `--issue`, `--actor ACCOUNT` and `--round` print only matching events (all must match). `--count N` exits 0 after N matching lines; `--wait-seconds S` (requires `--count`) exits 75 (`EventWaitTimedOut`) if they do not arrive in time. | reader |
 
 An event consumer that restarts the command can resume like this:
 
@@ -236,7 +241,7 @@ body notifies only the people it newly mentions. Reviews do not notify yet.
 | --- | --- | --- |
 | `notifications list` | Your unread notifications, newest first (`--all` includes read ones; `--skip`, `--max-count`, `--no-pager`). JSON has `notifications` with `id`, `actor`, `repository`, `subject` (`kind`, `issueNumber` or `pullRequestNumber`, `recordUri`), `createdAt`, and `read`. `gsp notifications` alone runs this. | you |
 | `notifications show ID` | Show the Issue or pull request the notification points to (as `issue view` or `pr view` does) and mark it read. JSON has `notification` and `view`, the `result` of that view. A missing notification, another user's, or one you can no longer read exits 3 with `RecordNotFound`; if the target cannot be shown, its error is returned and the notification stays unread. | you |
-| `notifications read ID...` / `notifications read --all` | Mark notifications read. With IDs, if any is not yours or not readable, nothing is marked (`RecordNotFound`). JSON has `ids`. | you |
+| `notifications read ID...` / `notifications read --all` | Mark notifications read. With IDs, if any is not yours or not readable, nothing is marked (`RecordNotFound`). JSON has `ids`. `--dry-run` lists the notifications that would be marked and marks none. | you |
 
 ### Delivery to your own destination
 
@@ -269,10 +274,10 @@ not change.
 | --- | --- | --- |
 | `notify status` | Whether the server delivers (`available`) and sends email (`emailAvailable`, absent from older servers), whether login offers email (`emailPrompt`: `ask` or `never`), your destinations (`kind`, `format`, `enabled`, `host`, `maskedAddress` for email, `createdAt`, `updatedAt`), and your 20 most recent deliveries (`id`, `kind`, `notificationId`, absent for a test message, `state`, `attempts`, `errorCode`, `createdAt`, `finishedAt`). | you |
 | `notify webhook set --url-file PATH\|-` | Set or replace your webhook. The URL must be https on port 443 at a host the server allows (ntfy.sh by default); otherwise `WebhookHostNotAllowed` or `ValidationFailed` (exit 3). `--format text\|json` (server default `text`), `--disable` keeps it without sending, `--dry-run` validates without saving. JSON has `destination` and `dryRun`. Example: `printf '%s' https://ntfy.sh/TOPIC \| gsp notify webhook set --url-file -`. | you |
-| `notify webhook remove` | Remove your webhook. JSON has `deleted` (false when there was none). | you |
+| `notify webhook remove` | Remove your webhook. JSON has `deleted` (false when there was none). `--dry-run` reads your settings and removes nothing. | you |
 | `notify email set ADDRESS` | Mail a verification code to ADDRESS. `--dry-run` checks the address without mailing. JSON has `maskedAddress`, `expiresAt` (absent for a dry run), and `dryRun`. An address the server does not send to fails as `InvalidEmailAddress` (exit 3). | you |
 | `notify email verify CODE` | Verify your address with the mailed code; it then receives your mentions. JSON has `destination`. | you |
-| `notify email remove` | Remove your email destination and any address waiting to be verified. JSON has `deleted`. | you |
+| `notify email remove` | Remove your email destination and any address waiting to be verified. JSON has `deleted`. `--dry-run` reads your settings and removes nothing; it cannot see an address waiting to be verified, which the real run also removes. | you |
 | `notify email prompt ask\|never` | Choose whether `auth login` offers to add an email address (`ask`) or not (`never`). Saved on the server, so it applies on every machine and profile. JSON has `emailPrompt`. | you |
 | `notify test` | Queue one test message for each enabled destination; see how it ended with `notify status`. JSON has `deliveryIds` (empty when none is enabled). | you |
 
