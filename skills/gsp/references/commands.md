@@ -193,7 +193,8 @@ methods exits 3 with `RulesetUnsupported`.
 ## Mentions
 
 A body mentions someone with `@handle`; saving it resolves every handle to a DID and rejects ones
-that do not resolve. To find who to mention while writing:
+that do not resolve. A `.` or `-` right after a handle ends it, so `@alice.example.com.` at the end of a
+sentence mentions `alice.example.com`. To find who to mention while writing:
 
 | Command | Purpose | Who |
 | --- | --- | --- |
@@ -242,14 +243,16 @@ body notifies only the people it newly mentions. Reviews do not notify yet.
 
 | Command | Purpose | Who |
 | --- | --- | --- |
-| `notifications list` | Your unread notifications, newest first (`--all` includes read ones; `--skip`, `--max-count`, `--no-pager`). JSON has `notifications` with `id`, `actor`, `repository`, `subject` (`kind`, `issueNumber` or `pullRequestNumber`, `recordUri`), `createdAt`, and `read`. `gsp notifications` alone runs this. | you |
+| `notifications list` | Your unread notifications, newest first (`--all` includes read ones; `--skip`, `--max-count`, `--no-pager`). JSON has `notifications` with `id`, `actor`, `repository`, `subject` (`kind`, `issueNumber` or `pullRequestNumber`, `recordUri`), `createdAt`, `read`, and `deliveryFailed: true` when delivery to your destinations gave up (the human STATE then reads `unread (not delivered)`). When a mention you wrote reached none of someone's destinations, you get a notification with `subject.kind` `undeliveredMention`, your own `actor`, and `undeliveredRecipients` (up to 100) with `undeliveredCount`; `notifications show` names everyone it did not reach, without saying why. `gsp notifications` alone runs this. | you |
 | `notifications show ID` | Show the Issue or pull request the notification points to (as `issue view` or `pr view` does) and mark it read. JSON has `notification` and `view`, the `result` of that view. A missing notification, another user's, or one you can no longer read exits 3 with `RecordNotFound`; if the target cannot be shown, its error is returned and the notification stays unread. | you |
 | `notifications read ID...` / `notifications read --all` | Mark notifications read. With IDs, if any is not yours or not readable, nothing is marked (`RecordNotFound`). JSON has `ids`. `--dry-run` lists the notifications that would be marked and marks none. | you |
 
 ### Delivery to your own destination
 
 A destination also receives a short message for each new mention: who, where, and a
-`gsp notifications show` command, never the text. You can have one webhook, such as an ntfy topic,
+`gsp notifications show` command, never the text. If delivery gives up, gsp prints one line on stderr
+after other commands at a terminal (at most once an hour, not with `--json` or `--non-interactive`)
+while such notifications are unread; read them to stop it. You can have one webhook, such as an ntfy topic,
 and one email address. A webhook URL is a secret: give it with `--url-file PATH` or `--url-file -`
 (stdin), never on the command line. The server keeps it encrypted and shows only its host. A server
 without a delivery key refuses with `NotificationDeliveryUnavailable` (exit 3, category
