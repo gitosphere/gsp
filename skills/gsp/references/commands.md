@@ -123,10 +123,10 @@ Treat invitation codes as secrets.
 
 | Command | Purpose | Who |
 | --- | --- | --- |
-| `issue create --title TITLE` | Create an Issue (`--body`, `--body-file`, `--editor`, `--parent`). | writer |
+| `issue create` | Create an Issue (`--title`, `--body`, `--body-file`, `--parent`). Without `--title`, an interactive run opens an editor: the first line is the title, the rest the body. | writer |
 | `issue list` | List Issues. `--state open|closed|all` and relation filters `--parent`, `--related`, `--blocking`, `--blocked-by`, `--has-children`, `--blocked`. The last column is the author as `handle (DID)`; JSON adds `author` and `authorHandle`. `--search WORDS` keeps Issues whose title, body, or comments contain every word (substring, up to 16 words); it adds a `MATCHED` column and `matchedIn`, and cannot be combined with relation filters. `--sort number|created|updated` and `--order asc|desc` order the list or the search (default: ascending number); `updated` is the last change to the Issue itself, not its comments, and JSON adds `updatedAt`. A server that predates sorting fails with `SortUnsupported` instead of returning number order. | reader |
 | `issue view ISSUE` | Show an Issue with its author as `handle (DID)`, its relations and, except with `--json`, its comments. JSON adds `author` and `authorHandle`. | reader |
-| `issue edit ISSUE` | Edit the title or body, or change exactly one relation (`--parent`, `--remove-parent`, `--add-sub-issue`, `--remove-sub-issue`, `--add-related`, `--remove-related`, `--add-blocking`, `--remove-blocking`, `--add-blocked-by`, `--remove-blocked-by`). Repeating a relation option is rejected. | writer |
+| `issue edit ISSUE` | Edit the title or body (with no option, an interactive run opens an editor with the current title and body), or change exactly one relation (`--parent`, `--remove-parent`, `--add-sub-issue`, `--remove-sub-issue`, `--add-related`, `--remove-related`, `--add-blocking`, `--remove-blocking`, `--add-blocked-by`, `--remove-blocked-by`). Repeating a relation option is rejected. | writer |
 | `issue close ISSUE` | Close an Issue. | writer |
 | `issue reopen ISSUE` | Reopen an Issue. | writer |
 | `issue comment ISSUE` | Add a comment (`--body`, `--body-file`; opens an editor when neither is given). `--dry-run` signs the comment without writing it. | writer |
@@ -139,7 +139,10 @@ Treat invitation codes as secrets.
 
 `ISSUE` accepts `NUMBER`, `#NUMBER`, `OWNER/REPO#NUMBER`, or an Issue AT URI.
 Passing `--body` or `--body-file` to `issue edit` stores the body as Markdown
-even when the text is unchanged; an unchanged `--editor` session sends nothing.
+even when the text is unchanged; an unchanged editor session sends nothing.
+Without a terminal (`--non-interactive`, `--json`, or no TTY), no editor opens: `issue create` and
+`pr create` then need `--title`, and `issue edit` and `pr edit` need a content option. The hidden
+`--editor` flag of older versions is still accepted.
 
 When gsp opens an editor, it sets `GITOSPHERE_EDIT_KIND` (`issue`, `pullRequest`, `issueComment`,
 `pullRequestComment`, or `pullRequestReview`), `GITOSPHERE_EDIT_ACTION` (`create` or `edit`),
@@ -153,10 +156,10 @@ identifiers are passed, never a token, a session, or the body.
 
 | Command | Purpose | Who |
 | --- | --- | --- |
-| `pr create --title TITLE` | Create a PR from `--head` into `--base` (`--body`, `--body-file`). | writer |
+| `pr create` | Create a PR from `--head` into `--base` (`--title`, `--body`, `--body-file`). Without `--title`, an interactive run opens an editor: the first line is the title, the rest the body. | writer |
 | `pr list` | List PRs (`--state open|closed|merged|all`, `--author ACCOUNT`). `--search WORDS` keeps PRs whose title, body, comments, or reviews contain every word, like `issue list --search`; it cannot be combined with `--author`. `--sort number|created|updated` and `--order asc|desc` work as in `issue list`; `updated` does not count comments or reviews. | reader |
 | `pr view NUMBER` | Show a PR with its rounds; the human output ends with the current round's reviews. JSON stays the PR alone. | reader |
-| `pr edit NUMBER` | Edit the title or body (`--title`, `--body`, `--body-file`, `--editor`). | writer |
+| `pr edit NUMBER` | Edit the title or body (`--title`, `--body`, `--body-file`; with none, an interactive run opens an editor with the current title and body). | writer |
 | `pr diff NUMBER` | Show the unified diff for a round (`--round`, `--color`, `--no-pager`). | reader |
 | `pr comment NUMBER` | Add a comment or finding (`--body`, `--body-file`, `--round`, `--at [base:|head:]PATH[:LINE[-END]]`, `--severity info|low|medium|high|critical`, `--category`, `--blocking`). `--at` lines must be inside one hunk of the round's diff on that side; `--at PATH` comments on a changed file. A location outside the diff fails with `InvalidDiffLocation` (exit 3), whose message lists the lines the diff shows. `--path`, `--side`, `--start-line`, and `--line` remain for compatibility. `--reply-to COMMENT_URI` replies to a top-level comment of the same PR; a reply takes that comment's round and location, so it rejects `--round`, `--at`, the location options, `--severity`, `--category`, and `--blocking`, and the server rejects other targets with `InvalidReplyTo`. Opens an editor when no body option is given. `--dry-run` has the server check and sign the comment without writing it to your PDS. | writer |
 | `pr comments NUMBER` | List comments (`--round`) as threads: current-round threads first, then `Earlier rounds`; line comments show an excerpt of the commented lines from the recorded commit, and earlier-round comments show `outdated` or `unchanged`. JSON stays a flat `comments[]` with `replyTo`, `context` (excerpt lines), and `locationChanged`. Each comment's `uri` identifies it for editing and replies. Authors show as `handle (DID)` from the handle verified when the comment was signed; the DID is authoritative. | reader |

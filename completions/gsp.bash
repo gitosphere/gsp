@@ -2005,7 +2005,7 @@ _gsp_issue() {
 
 _gsp_issue_create() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --dry-run -e --editor --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
     repeating_options=(--parent)
     non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --idempotency-key -t --title -b --body -F --body-file)
     __gsp_offer_flags_options 0
@@ -2128,7 +2128,7 @@ _gsp_issue_view() {
 
 _gsp_issue_edit() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --editor --remove-parent --dry-run --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --remove-parent --dry-run --version -h --help)
     repeating_options=(--parent --add-sub-issue --remove-sub-issue --add-related --remove-related --add-blocking --remove-blocking --add-blocked-by --remove-blocked-by)
     non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --title -b --body -F --body-file --idempotency-key)
     __gsp_offer_flags_options 1
@@ -2598,7 +2598,7 @@ _gsp_pr_view() {
 
 _gsp_pr_edit() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --editor --dry-run --version -h --help)
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
     repeating_options=()
     non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --title -b --body -F --body-file --idempotency-key)
     __gsp_offer_flags_options 1
