@@ -1286,15 +1286,17 @@ _gsp_invite() {
     command)
         local -ar subcommands=(
             'create:Issue a code, displayed only in the first successful response'
-            'list:List invitation metadata without codes'
+            'status:Show how many invitations you can issue this month'
+            'list:List invitation metadata without codes (a service administrator sees every invitation; anyone else sees their own)'
             'revoke:Revoke an invitation so its code can no longer be redeemed'
             'redeem:Redeem a code for the authenticated DID'
+            'allowance:Manage monthly invitation allowances (service administrator only)'
         )
         _describe -V subcommand subcommands && ret=0
         ;;
     arg)
         case "${words[1]}" in
-        create|list|revoke|redeem)
+        create|status|list|revoke|redeem|allowance)
             "_gsp_invite_${words[1]}" && ret=0
             ;;
         esac
@@ -1316,8 +1318,27 @@ _gsp_invite_create() {
         '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
         '--dry-run[Describe the operation without applying it]'
         '--idempotency-key[Idempotency key for safe retries; generated when omitted]:idempotency-key:'
-        '--max-uses[Maximum distinct users (1...10000)]:max-uses:'
-        '--expires-in-seconds[Lifetime in seconds (1...31536000; default 7 days)]:expires-in-seconds:'
+        '--max-uses[Maximum distinct users (1...10000; service administrator only; default 1)]:max-uses:'
+        '--expires-in-seconds[Lifetime in seconds (1...31536000; default 7 days for a service administrator, 30 days for anyone else, which is also their maximum)]:expires-in-seconds:'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_invite_status() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '--did[Another DID or handle (service administrator only)]:did:'
         '--version[Show the version.]'
         '(-h --help)'{-h,--help}'[Show help information.]'
     )
@@ -1382,6 +1403,57 @@ _gsp_invite_redeem() {
         '--dry-run[Describe the operation without applying it]'
         '--idempotency-key[Idempotency key for safe retries; generated when omitted]:idempotency-key:'
         '--code-file[Read the code from a file; use - for stdin. Otherwise prompt without echo]:code-file:'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_invite_allowance() {
+    local -i ret=1
+    local -ar arg_specs=(
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+        '(-): :->command'
+        '(-)*:: :->arg'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+    case "${state}" in
+    command)
+        local -ar subcommands=(
+            'set:Set a DID'\''s monthly invitation allowance (service administrator only)'
+        )
+        _describe -V subcommand subcommands && ret=0
+        ;;
+    arg)
+        case "${words[1]}" in
+        set)
+            "_gsp_invite_allowance_${words[1]}" && ret=0
+            ;;
+        esac
+        ;;
+    esac
+
+    return "${ret}"
+}
+
+_gsp_invite_allowance_set() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '--dry-run[Describe the operation without applying it]'
+        '--idempotency-key[Idempotency key for safe retries; generated when omitted]:idempotency-key:'
+        ':did:'
+        '--monthly[Invitations per month (0...100)]:monthly:'
+        '--reset[Return the DID to the default allowance]'
         '--version[Show the version.]'
         '(-h --help)'{-h,--help}'[Show help information.]'
     )
@@ -1485,6 +1557,7 @@ _gsp_access_list() {
         '--skip[Number of resources to skip before returning results (>=0)]:skip:'
         '--max-count[Maximum number of resources to return after skipping (>=1)]:max-count:'
         '--no-pager[Write the list directly without an external pager]'
+        '--invited-by[Only DIDs admitted with an invitation issued by this DID or handle]:invited-by:'
         '--version[Show the version.]'
         '(-h --help)'{-h,--help}'[Show help information.]'
     )

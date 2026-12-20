@@ -99,12 +99,14 @@ Changing Space membership does not change Gitosphere roles.
 | `quota set --scope SCOPE --subject SUBJECT` | Set `--repository-limit`, `--byte-limit`, or `--push-limit`. | service admin |
 | `quota reset --scope SCOPE --subject SUBJECT` | Remove an override and return to the default. | service admin |
 | `quota reconcile --scope SCOPE --subject SUBJECT` | Recalculate recorded usage. | service admin |
-| `invite create` | Issue an invitation code (`--max-uses`, `--expires-in-seconds`). The code is shown only in the first successful response. | service admin |
-| `invite list` | List invitation metadata without codes. | service admin |
+| `invite create` | Issue an invitation code. The code is shown only in the first successful response. A service admin may set `--max-uses` and `--expires-in-seconds`; anyone else issues one-use codes that last 30 days, within the monthly allowance. | service admin, or an admitted user with a verified email (`notify email set`) |
+| `invite status` | Show how many invitations you can issue this month, and when the next month starts (00:00 Japan time on the 1st). `--did ACCOUNT` reads another account. | Any admitted user; service admin for `--did` |
+| `invite list` | List invitation metadata without codes. | service admin for every invitation; anyone else sees their own |
 | `invite revoke INVITE_ID --yes` | Revoke an invitation; it cannot be restored. Asks for confirmation unless `--yes` is given. | service admin |
 | `invite redeem` | Redeem a code for your DID. Read it with `--code-file PATH` or `--code-file -`; otherwise it is prompted without echo. | Any user |
+| `invite allowance set ACCOUNT` | Set the monthly allowance with `--monthly N` (`0` stops issuing), or return to the default with `--reset`. Codes already issued stay valid. | service admin |
 | `access status` | Show your own service admission status. | Any user |
-| `access list` | List service admissions. | service admin |
+| `access list` | List service admissions; `--invited-by ACCOUNT` lists only the accounts admitted with that account's invitations. | service admin |
 | `access grant ACCOUNT` | Grant service access. | service admin |
 | `access suspend ACCOUNT --yes` | Suspend service access until `access resume`. Asks for confirmation unless `--yes` is given. | service admin |
 | `access resume ACCOUNT` | Resume suspended access. | service admin |

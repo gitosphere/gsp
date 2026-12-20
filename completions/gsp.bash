@@ -1599,13 +1599,13 @@ _gsp_invite() {
     unset 'unparsed_words[0]'
     unparsed_words=("${unparsed_words[@]}")
     case "${subcommand}" in
-    create|list|revoke|redeem)
+    create|status|list|revoke|redeem|allowance)
         # Offer subcommand argument completions
         "_gsp_invite_${subcommand}"
         ;;
     *)
         # Offer subcommand completions
-        COMPREPLY+=($(compgen -W 'create list revoke redeem' -- "${cur}"))
+        COMPREPLY+=($(compgen -W 'create status list revoke redeem allowance' -- "${cur}"))
         ;;
     esac
 }
@@ -1636,6 +1636,31 @@ _gsp_invite_create() {
         return
         ;;
     '--expires-in-seconds')
+        return
+        ;;
+    esac
+}
+
+_gsp_invite_status() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store --did)
+    __gsp_offer_flags_options 0
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '--did')
         return
         ;;
     esac
@@ -1717,6 +1742,57 @@ _gsp_invite_redeem() {
         return
         ;;
     '--code-file')
+        return
+        ;;
+    esac
+}
+
+_gsp_invite_allowance() {
+    repeating_flags=()
+    non_repeating_flags=(--version -h --help)
+    repeating_options=()
+    non_repeating_options=()
+    __gsp_offer_flags_options 0
+
+    # Offer subcommand / subcommand argument completions
+    local -r subcommand="${unparsed_words[0]}"
+    unset 'unparsed_words[0]'
+    unparsed_words=("${unparsed_words[@]}")
+    case "${subcommand}" in
+    set)
+        # Offer subcommand argument completions
+        "_gsp_invite_allowance_${subcommand}"
+        ;;
+    *)
+        # Offer subcommand completions
+        COMPREPLY+=($(compgen -W 'set' -- "${cur}"))
+        ;;
+    esac
+}
+
+_gsp_invite_allowance_set() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --reset --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store --idempotency-key --monthly)
+    __gsp_offer_flags_options 1
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '--idempotency-key')
+        return
+        ;;
+    '--monthly')
         return
         ;;
     esac
@@ -1830,7 +1906,7 @@ _gsp_access_list() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --no-pager --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store --skip --max-count)
+    non_repeating_options=(--profile --timeout-seconds --session-store --skip --max-count --invited-by)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -1849,6 +1925,9 @@ _gsp_access_list() {
         return
         ;;
     '--max-count')
+        return
+        ;;
+    '--invited-by')
         return
         ;;
     esac
