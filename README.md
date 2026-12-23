@@ -28,7 +28,8 @@ upgrades, rollback, removal, shell completion, profiles, and Agent Skill setup.
 
 ## Get started
 
-Have an invitation code? Follow [Get started with an invitation](docs/getting-started.md)
+Have an invitation code? Follow
+[Get started with an invitation](https://github.com/gitosphere/gitosphere/blob/main/docs/getting-started.md)
 to redeem it, create a private personal repository, and push your first commit.
 
 For users who already have service access, these commands discover and clone a repository:
