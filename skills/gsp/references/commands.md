@@ -93,10 +93,10 @@ Changing Space membership does not change Gitosphere roles.
 | `traffic status` | Show admission limits and paused targets. | service admin |
 | `traffic pause --target TARGET` | Pause new requests for `auth`, `invite`, `api-write`, `body-write`, `git-read`, `git-write`, or `git-push` (repeatable). | service admin |
 | `traffic resume --target TARGET` | Resume paused targets. | service admin |
-| `quota usage --scope SCOPE --subject SUBJECT` | Show usage for a `did`, `organization`, or `repository`. | Yourself, an active member, or a reader of the repository; service admin for any |
+| `quota usage --scope SCOPE --subject SUBJECT` | Show usage for a `did`, `organization`, or `repository`. For a `did`, this includes how many issues, comments, pull requests, and reviews were created today and when the count resets. | Yourself, an active member, or a reader of the repository; service admin for any |
 | `quota show --scope SCOPE --subject SUBJECT` | Show the effective limits; `default` scope is also accepted. | Same as `quota usage` |
 | `quota list` | List configured quotas. | service admin |
-| `quota set --scope SCOPE --subject SUBJECT` | Set `--repository-limit`, `--byte-limit`, or `--push-limit`. | service admin |
+| `quota set --scope SCOPE --subject SUBJECT` | Set `--repository-limit`, `--byte-limit`, `--push-limit`, or, for an account, `--daily-create-limit`. Limits you omit, except the daily one, are fixed at their current values. | service admin |
 | `quota reset --scope SCOPE --subject SUBJECT` | Remove an override and return to the default. | service admin |
 | `quota reconcile --scope SCOPE --subject SUBJECT` | Recalculate recorded usage. | service admin |
 | `invite create` | Issue an invitation code. The code is shown only in the first successful response. A service admin may set `--max-uses` and `--expires-in-seconds`; anyone else issues one-use codes that last 30 days, within the monthly allowance. | service admin, or an admitted user with a verified email (`notify email set`) |
@@ -125,10 +125,10 @@ Treat invitation codes as secrets.
 
 | Command | Purpose | Who |
 | --- | --- | --- |
-| `issue create` | Create an Issue (`--title`, `--body`, `--body-file`, `--parent`). Without `--title`, an interactive run opens an editor: the first line is the title, the rest the body. | writer |
-| `issue list` | List Issues. `--state open|closed|all` and relation filters `--parent`, `--related`, `--blocking`, `--blocked-by`, `--has-children`, `--blocked`. The last column is the author as `handle (DID)`; JSON adds `author` and `authorHandle`. `--search WORDS` keeps Issues whose title, body, or comments contain every word (substring, up to 16 words); it adds a `MATCHED` column and `matchedIn`, and cannot be combined with relation filters. `--sort number|created|updated` and `--order asc|desc` order the list or the search (default: ascending number); `updated` is the last change to the Issue itself, not its comments, and JSON adds `updatedAt`. A server that predates sorting fails with `SortUnsupported` instead of returning number order. | reader |
-| `issue view ISSUE` | Show an Issue with its author as `handle (DID)`, its relations and, except with `--json`, its comments. JSON adds `author` and `authorHandle`. | reader |
-| `issue edit ISSUE` | Edit the title or body (with no option, an interactive run opens an editor with the current title and body), or change exactly one relation (`--parent`, `--remove-parent`, `--add-sub-issue`, `--remove-sub-issue`, `--add-related`, `--remove-related`, `--add-blocking`, `--remove-blocking`, `--add-blocked-by`, `--remove-blocked-by`). Repeating a relation option is rejected. | writer |
+| `issue create` | Create an Issue (`--title`, `--body`, `--body-file`, `--parent`, `--milestone NAME`). If the milestone cannot be set after the Issue is created, the error names the Issue: `IssueMilestonePending` (exit 75) means a retry with the same `--idempotency-key` sets it on that Issue; any other code means do not create the Issue again, and set it with `issue edit`. Without `--title`, an interactive run opens an editor: the first line is the title, the rest the body. | writer |
+| `issue list` | List Issues. `--state open|closed|all` and relation filters `--parent`, `--related`, `--blocking`, `--blocked-by`, `--has-children`, `--blocked`, and `--milestone NAME` (open or closed). The fourth column is the author as `handle (DID)` and the last is the milestone; scripts should read `--json`. JSON adds `author`, `authorHandle`, and `milestone` (`milestoneId`, `name`, `state`). `--search WORDS` keeps Issues whose title, body, or comments contain every word (substring, up to 16 words); it adds a `MATCHED` column and `matchedIn`, and cannot be combined with relation filters or `--milestone`. `--sort number|created|updated` and `--order asc|desc` order the list or the search (default: ascending number); `updated` is the last change to the Issue itself, not its comments, and JSON adds `updatedAt`. A server that predates sorting fails with `SortUnsupported` instead of returning number order. | reader |
+| `issue view ISSUE` | Show an Issue with its author as `handle (DID)`, its milestone, its relations and, except with `--json`, its comments. JSON adds `author`, `authorHandle`, and `milestone`. | reader |
+| `issue edit ISSUE` | Edit the title or body (with no option, an interactive run opens an editor with the current title and body), or change exactly one relation (`--parent`, `--remove-parent`, `--add-sub-issue`, `--remove-sub-issue`, `--add-related`, `--remove-related`, `--add-blocking`, `--remove-blocking`, `--add-blocked-by`, `--remove-blocked-by`). Repeating a relation option is rejected. `--milestone NAME` replaces the milestone and `--remove-milestone` removes it; neither can be combined with content or relation edits. | writer |
 | `issue close ISSUE` | Close an Issue. | writer |
 | `issue reopen ISSUE` | Reopen an Issue. | writer |
 | `issue comment ISSUE` | Add a comment (`--body`, `--body-file`; opens an editor when neither is given). `--dry-run` signs the comment without writing it. | writer |
@@ -153,6 +153,24 @@ When gsp opens an editor, it sets `GITOSPHERE_EDIT_KIND` (`issue`, `pullRequest`
 `GITOSPHERE_SERVER_ORIGIN`, `GITOSPHERE_SECURITY_REALM_ID`, and `GITOSPHERE_ACCOUNT` when the run chose
 them. gsp started inside the editor therefore talks to the same server and repository. Only
 identifiers are passed, never a token, a session, or the body.
+
+## Milestones
+
+A milestone groups a repository's Issues by release or another goal. An Issue has at most one;
+pull requests have none. Commands select a milestone by its name, which is unique in the
+repository, open or closed, and case-sensitive. `-R/--repo` selects the repository. A missing
+milestone exits 3 with `RecordNotFound`, a name already in use with `Conflict`, and a server
+without milestones with `MilestonesUnsupported`. The writes support `--dry-run`.
+
+| Command | Purpose | Who |
+| --- | --- | --- |
+| `milestone list` | The milestones, the earliest due date first and those without one last. `--state open|closed|all` (default `open`). JSON is `milestones[]` with `milestoneId`, `name`, `description`, `dueOn`, `state`, `openIssueCount`, `closedIssueCount`, `createdAt`, `createdBy`, `updatedAt`, `updatedBy`. | repository reader |
+| `milestone view NAME` | One milestone, open or closed, with its Issue counts. | repository reader |
+| `milestone create NAME` | Create an open milestone. `--description TEXT`, `--due-on YYYY-MM-DD` (shown only; nothing happens when it passes). | writer |
+| `milestone edit NAME` | Change `--name`, `--description` (empty removes it), or `--due-on` / `--remove-due-on`; options left out keep their values. Issues keep a renamed milestone. | writer |
+| `milestone close NAME` | Close a milestone. Its Issues do not change, and it can still be set on Issues. | writer |
+| `milestone reopen NAME` | Reopen a closed milestone. | writer |
+| `milestone delete NAME` | Delete a milestone and take it off its Issues; the Issues stay. It cannot be undone: gsp asks first with the number of Issues, and without a prompt it requires `--yes`. `--dry-run` returns `issueCount`. | writer |
 
 ## Pull requests
 

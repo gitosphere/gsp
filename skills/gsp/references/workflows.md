@@ -285,9 +285,9 @@ also answer `ResourceNotFound` for a missing path, revision, Issue, or pull requ
 the message says which.
 
 Writes that cannot be undone, or that remove another account's access (`invite
-revoke`, `member remove`, `access suspend`, `ruleset delete`, `org syncer remove`,
-`repo deactivate`, `space delete`, `space member put`, and the comment and body
-deletions), ask `[y/N]` on a terminal. Without a prompt (`--json`,
+revoke`, `member remove`, `access suspend`, `ruleset delete`, `milestone delete`,
+`org syncer remove`, `repo deactivate`, `space delete`, `space member put`, and the
+comment and body deletions), ask `[y/N]` on a terminal. Without a prompt (`--json`,
 `--non-interactive`, or no terminal) they exit 64 with `--yes is required ...` and
 send nothing. Pass `--yes` only for a write the user authorized; `--dry-run` never
 asks.

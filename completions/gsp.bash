@@ -187,13 +187,13 @@ _gsp() {
     unset 'unparsed_words[0]'
     unparsed_words=("${unparsed_words[@]}")
     case "${subcommand}" in
-    auth|org|member|repo|space|traffic|quota|invite|access|audit|issue|pr|ruleset|mention|lsp|events|notifications|notify|completion|help)
+    auth|org|member|repo|space|traffic|quota|invite|access|audit|issue|pr|milestone|ruleset|mention|lsp|events|notifications|notify|completion|help)
         # Offer subcommand argument completions
         "_gsp_${subcommand}"
         ;;
     *)
         # Offer subcommand completions
-        COMPREPLY+=($(compgen -W 'auth org member repo space traffic quota invite access audit issue pr ruleset mention lsp events notifications notify completion help' -- "${cur}"))
+        COMPREPLY+=($(compgen -W 'auth org member repo space traffic quota invite access audit issue pr milestone ruleset mention lsp events notifications notify completion help' -- "${cur}"))
         ;;
     esac
 }
@@ -1489,7 +1489,7 @@ _gsp_quota_set() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store --scope --subject --idempotency-key --repository-limit --byte-limit --push-limit)
+    non_repeating_options=(--profile --timeout-seconds --session-store --scope --subject --idempotency-key --repository-limit --byte-limit --push-limit --daily-create-limit)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -1520,6 +1520,9 @@ _gsp_quota_set() {
         return
         ;;
     '--push-limit')
+        return
+        ;;
+    '--daily-create-limit')
         return
         ;;
     esac
@@ -2085,7 +2088,7 @@ _gsp_issue() {
 _gsp_issue_create() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
-    repeating_options=(--parent)
+    repeating_options=(--parent --milestone)
     non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --idempotency-key -t --title -b --body -F --body-file)
     __gsp_offer_flags_options 0
 
@@ -2119,6 +2122,9 @@ _gsp_issue_create() {
     '--parent')
         return
         ;;
+    '--milestone')
+        return
+        ;;
     esac
 }
 
@@ -2126,7 +2132,7 @@ _gsp_issue_list() {
     repeating_flags=()
     non_repeating_flags=(--json --verbose --non-interactive --has-children --blocked --no-pager --version -h --help)
     repeating_options=()
-    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --skip --max-count --state --parent --related --blocking --blocked-by --search --sort --order)
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --skip --max-count --state --parent --related --blocking --blocked-by --milestone --search --sort --order)
     __gsp_offer_flags_options 0
 
     # Offer option value completions
@@ -2164,6 +2170,9 @@ _gsp_issue_list() {
         return
         ;;
     '--blocked-by')
+        return
+        ;;
+    '--milestone')
         return
         ;;
     '--search')
@@ -2207,8 +2216,8 @@ _gsp_issue_view() {
 
 _gsp_issue_edit() {
     repeating_flags=()
-    non_repeating_flags=(--json --verbose --non-interactive --remove-parent --dry-run --version -h --help)
-    repeating_options=(--parent --add-sub-issue --remove-sub-issue --add-related --remove-related --add-blocking --remove-blocking --add-blocked-by --remove-blocked-by)
+    non_repeating_flags=(--json --verbose --non-interactive --remove-parent --remove-milestone --dry-run --version -h --help)
+    repeating_options=(--parent --add-sub-issue --remove-sub-issue --add-related --remove-related --add-blocking --remove-blocking --add-blocked-by --remove-blocked-by --milestone)
     non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --title -b --body -F --body-file --idempotency-key)
     __gsp_offer_flags_options 1
 
@@ -2261,6 +2270,9 @@ _gsp_issue_edit() {
         return
         ;;
     '--remove-blocked-by')
+        return
+        ;;
+    '--milestone')
         return
         ;;
     '--idempotency-key')
@@ -3162,6 +3174,244 @@ _gsp_pr_reopen() {
         return
         ;;
     '--comment-file')
+        return
+        ;;
+    '--idempotency-key')
+        return
+        ;;
+    esac
+}
+
+_gsp_milestone() {
+    repeating_flags=()
+    non_repeating_flags=(--version -h --help)
+    repeating_options=()
+    non_repeating_options=()
+    __gsp_offer_flags_options 0
+
+    # Offer subcommand / subcommand argument completions
+    local -r subcommand="${unparsed_words[0]}"
+    unset 'unparsed_words[0]'
+    unparsed_words=("${unparsed_words[@]}")
+    case "${subcommand}" in
+    list|view|create|edit|close|reopen|delete)
+        # Offer subcommand argument completions
+        "_gsp_milestone_${subcommand}"
+        ;;
+    *)
+        # Offer subcommand completions
+        COMPREPLY+=($(compgen -W 'list view create edit close reopen delete' -- "${cur}"))
+        ;;
+    esac
+}
+
+_gsp_milestone_list() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --no-pager --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --state --skip --max-count)
+    __gsp_offer_flags_options 0
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '-R'|'--repo')
+        return
+        ;;
+    '--state')
+        __gsp_add_completions -W 'open'$'\n''closed'$'\n''all'
+        return
+        ;;
+    '--skip')
+        return
+        ;;
+    '--max-count')
+        return
+        ;;
+    esac
+}
+
+_gsp_milestone_view() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo)
+    __gsp_offer_flags_options 1
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '-R'|'--repo')
+        return
+        ;;
+    esac
+}
+
+_gsp_milestone_create() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --idempotency-key --description --due-on)
+    __gsp_offer_flags_options 1
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '-R'|'--repo')
+        return
+        ;;
+    '--idempotency-key')
+        return
+        ;;
+    '--description')
+        return
+        ;;
+    '--due-on')
+        return
+        ;;
+    esac
+}
+
+_gsp_milestone_edit() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --remove-due-on --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --idempotency-key --name --description --due-on)
+    __gsp_offer_flags_options 1
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '-R'|'--repo')
+        return
+        ;;
+    '--idempotency-key')
+        return
+        ;;
+    '--name')
+        return
+        ;;
+    '--description')
+        return
+        ;;
+    '--due-on')
+        return
+        ;;
+    esac
+}
+
+_gsp_milestone_close() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --idempotency-key)
+    __gsp_offer_flags_options 1
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '-R'|'--repo')
+        return
+        ;;
+    '--idempotency-key')
+        return
+        ;;
+    esac
+}
+
+_gsp_milestone_reopen() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --idempotency-key)
+    __gsp_offer_flags_options 1
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '-R'|'--repo')
+        return
+        ;;
+    '--idempotency-key')
+        return
+        ;;
+    esac
+}
+
+_gsp_milestone_delete() {
+    repeating_flags=()
+    non_repeating_flags=(--json --verbose --non-interactive --dry-run --yes --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--profile --timeout-seconds --session-store -R --repo --idempotency-key)
+    __gsp_offer_flags_options 1
+
+    # Offer option value completions
+    case "${prev}" in
+    '--profile')
+        return
+        ;;
+    '--timeout-seconds')
+        return
+        ;;
+    '--session-store')
+        __gsp_add_completions -W 'keychain'$'\n''file'
+        return
+        ;;
+    '-R'|'--repo')
         return
         ;;
     '--idempotency-key')

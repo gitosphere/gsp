@@ -69,6 +69,7 @@ _gsp() {
             'audit:Inspect secret-safe Gitosphere audit events'
             'issue:Manage issues in a Gitosphere repository'
             'pr:Manage pull requests in a Gitosphere repository'
+            'milestone:Group issues by release or another goal'
             'ruleset:Read and change the ref rules that guard pushes and merges'
             'mention:Find the handles a body can mention'
             'lsp:Run a language server that completes @mentions in bodies'
@@ -82,7 +83,7 @@ _gsp() {
         ;;
     arg)
         case "${words[1]}" in
-        auth|org|member|repo|space|traffic|quota|invite|access|audit|issue|pr|ruleset|mention|lsp|events|notifications|notify|completion|help)
+        auth|org|member|repo|space|traffic|quota|invite|access|audit|issue|pr|milestone|ruleset|mention|lsp|events|notifications|notify|completion|help)
             "_gsp_${words[1]}" && ret=0
             ;;
         esac
@@ -1221,6 +1222,7 @@ _gsp_quota_set() {
         '--repository-limit[Maximum retained Repository count]:repository-limit:'
         '--byte-limit[Maximum stored Git bytes]:byte-limit:'
         '--push-limit[Maximum bytes in one push pack]:push-limit:'
+        '--daily-create-limit[Maximum issues, comments, pull requests and reviews one account can create in a day; for scope did, or default with subject did]:daily-create-limit:'
         '--version[Show the version.]'
         '(-h --help)'{-h,--help}'[Show help information.]'
     )
@@ -1736,6 +1738,7 @@ _gsp_issue_create() {
         '(-b --body)'{-b,--body}'[Issue body]:body:'
         '(-F --body-file)'{-F,--body-file}'[Read the issue body from a file; use - for stdin]:body-file:'
         '*--parent[Set the parent issue after creation]:parent:'
+        '*--milestone[Set the milestone after creation]:milestone:'
         '--version[Show the version.]'
         '(-h --help)'{-h,--help}'[Show help information.]'
     )
@@ -1767,6 +1770,7 @@ _gsp_issue_list() {
         '--blocked-by[Filter by an issue blocking this issue]:blocked-by:'
         '--has-children[Filter to issues with children]'
         '--blocked[Filter to issues with open blockers]'
+        '--milestone[Filter by milestone name, open or closed]:milestone:'
         '--search[Show only issues whose title, body, or comments contain every word (substring match)]:search:'
         '--sort[Sort by number, created, or updated (default\: number). updated is the last change to the item itself; comments and reviews do not advance it]:sort:{__gsp_complete "${___sort[@]}"}'
         '--order[Sort order\: asc or desc (default\: asc)]:order:{__gsp_complete "${___order[@]}"}'
@@ -1824,6 +1828,8 @@ _gsp_issue_edit() {
         '*--remove-blocking[Remove an issue blocked by this issue]:remove-blocking:'
         '*--add-blocked-by[Mark this issue as blocked by another issue]:add-blocked-by:'
         '*--remove-blocked-by[Remove an issue blocking this issue]:remove-blocked-by:'
+        '*--milestone[Set the milestone, replacing the current one]:milestone:'
+        '--remove-milestone[Remove the current milestone]'
         '--idempotency-key[Idempotency key for safe retries; generated when omitted]:idempotency-key:'
         '--dry-run[Describe the operation without applying it]'
         '--version[Show the version.]'
@@ -2498,6 +2504,201 @@ _gsp_pr_reopen() {
         '--comment-file[Post a comment from a file before reopening; use - for stdin]:comment-file:'
         '--idempotency-key[Idempotency key for safe retries; generated when omitted]:idempotency-key:'
         '--dry-run[Describe the operation without posting the comment or reopening]'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_milestone() {
+    local -i ret=1
+    local -ar arg_specs=(
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+        '(-): :->command'
+        '(-)*:: :->arg'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+    case "${state}" in
+    command)
+        local -ar subcommands=(
+            'list:List milestones, the earliest due date first'
+            'view:Show one milestone, open or closed'
+            'create:Create an open milestone'
+            'edit:Change a milestone'\''s name, description, or due date'
+            'close:Close a milestone; its issues do not change'
+            'reopen:Reopen a closed milestone'
+            'delete:Delete a milestone and take it off its issues'
+        )
+        _describe -V subcommand subcommands && ret=0
+        ;;
+    arg)
+        case "${words[1]}" in
+        list|view|create|edit|close|reopen|delete)
+            "_gsp_milestone_${words[1]}" && ret=0
+            ;;
+        esac
+        ;;
+    esac
+
+    return "${ret}"
+}
+
+_gsp_milestone_list() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar ___state=('open' 'closed' 'all')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '(-R --repo)'{-R,--repo}'[Select a repository using OWNER/NAME]:repo:'
+        '--state[Filter milestones by state (open, closed, or all)]:state:{__gsp_complete "${___state[@]}"}'
+        '--skip[Number of resources to skip before returning results (>=0)]:skip:'
+        '--max-count[Maximum number of resources to return after skipping (>=1)]:max-count:'
+        '--no-pager[Write the list directly without an external pager]'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_milestone_view() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '(-R --repo)'{-R,--repo}'[Select a repository using OWNER/NAME]:repo:'
+        ':name:'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_milestone_create() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '(-R --repo)'{-R,--repo}'[Select a repository using OWNER/NAME]:repo:'
+        '--dry-run[Describe the operation without applying it]'
+        '--idempotency-key[Idempotency key for safe retries; generated when omitted]:idempotency-key:'
+        ':name:'
+        '--description[What the milestone is for]:description:'
+        '--due-on[Due date as YYYY-MM-DD; it is shown only]:due-on:'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_milestone_edit() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '(-R --repo)'{-R,--repo}'[Select a repository using OWNER/NAME]:repo:'
+        '--dry-run[Describe the operation without applying it]'
+        '--idempotency-key[Idempotency key for safe retries; generated when omitted]:idempotency-key:'
+        ':milestone:'
+        '--name[Rename the milestone]:name:'
+        '--description[Set the description; an empty value removes it]:description:'
+        '--due-on[Set the due date as YYYY-MM-DD]:due-on:'
+        '--remove-due-on[Remove the due date]'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_milestone_close() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '(-R --repo)'{-R,--repo}'[Select a repository using OWNER/NAME]:repo:'
+        '--dry-run[Describe the operation without applying it]'
+        '--idempotency-key[Idempotency key for safe retries; generated when omitted]:idempotency-key:'
+        ':name:'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_milestone_reopen() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '(-R --repo)'{-R,--repo}'[Select a repository using OWNER/NAME]:repo:'
+        '--dry-run[Describe the operation without applying it]'
+        '--idempotency-key[Idempotency key for safe retries; generated when omitted]:idempotency-key:'
+        ':name:'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_gsp_milestone_delete() {
+    local -i ret=1
+    local -ar ___session_store=('keychain' 'file')
+    local -ar arg_specs=(
+        '--json[Emit stable machine-readable JSON]'
+        '--verbose[Emit diagnostic details]'
+        '--non-interactive[Disable all interactive prompts]'
+        '--profile[Select a configured profile]:profile:'
+        '--timeout-seconds[Request timeout in seconds]:timeout-seconds:'
+        '--session-store[Session storage\: keychain (default on macOS) or file (default on Linux, where keychain falls back to file)]:session-store:{__gsp_complete "${___session_store[@]}"}'
+        '(-R --repo)'{-R,--repo}'[Select a repository using OWNER/NAME]:repo:'
+        '--dry-run[Describe the operation without applying it]'
+        '--idempotency-key[Idempotency key for safe retries; generated when omitted]:idempotency-key:'
+        '--yes[Apply without asking for confirmation; required when no prompt can be shown]'
+        ':name:'
         '--version[Show the version.]'
         '(-h --help)'{-h,--help}'[Show help information.]'
     )
